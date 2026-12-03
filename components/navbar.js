@@ -1,186 +1,269 @@
 class CustomNavbar extends HTMLElement {
   connectedCallback() {
-    const homeHref = this.getAttribute('home-href') || '#about'
+    // On the home page links are plain anchors (#about); detail pages pass
+    // home-href="index.html" so links become index.html#about.
+    const home = this.getAttribute("home-href") || ""
+    const links = [
+      { id: "about", label: "About", n: "01" },
+      { id: "projects", label: "Work", n: "02" },
+      { id: "contact", label: "Contact", n: "03" },
+    ]
+
     this.attachShadow({ mode: "open" })
     this.shadowRoot.innerHTML = `
-            <style>
-                nav {
-                    background: rgba(17, 24, 39, 0.8);
-                    backdrop-filter: blur(5px);
-                    padding: 1.5rem;
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                    position: fixed;
-                    width: 100%;
-                    top: 0;
-                    left: 0;
-                    z-index: 1000;
-                    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-                }
-                
-                .logo {
-                    color: white;
-                    font-weight: bold;
-                    font-size: 1.5rem;
-                    background: linear-gradient(90deg, #8b5cf6, #ec4899);
-                    -webkit-background-clip: text;
-                    -webkit-text-fill-color: transparent;
-                }
-                
-                .nav-links {
-                    display: flex;
-                    gap: 2rem;
-                    list-style: none;
-                    margin: 0;
-                    padding: 0;
-                    padding-right: 30px;
-                }
-                
-                .nav-links a {
-                    color: #e5e7eb;
-                    text-decoration: none;
-                    font-weight: 500;
-                    position: relative;
-                    transition: color 0.3s ease;
-                }
-                
-                .nav-links a:hover {
-                    color: #a78bfa;
-                }
-                
-                .nav-links a::after {
-                    content: '';
-                    position: absolute;
-                    width: 0;
-                    height: 2px;
-                    bottom: -4px;
-                    left: 0;
-                    background-color: #8b5cf6;
-                    transition: width 0.3s ease;
-                }
-                
-                .nav-links a:hover::after {
-                    width: 100%;
-                }
+      <style>
+        :host {
+          --nav-h: 72px;
+          font-family: "Inter", system-ui, sans-serif;
+        }
 
-                .nav-links a[aria-current="page"]::after {
-                    width: 100%;
-                }
-                
-                .mobile-menu-btn {
-                    display: none;
-                    background: none;
-                    border: none;
-                    color: white;
-                    font-size: 1.5rem;
-                    cursor: pointer;
-                }
+        nav {
+          position: fixed;
+          inset: 0 0 auto 0;
+          z-index: 1000;
+          height: var(--nav-h);
+          display: flex;
+          align-items: center;
+          transition: background-color 250ms ease, border-color 250ms ease;
+          border-bottom: 1px solid transparent;
+        }
 
-                svg {
-                    width: 24px;
-                    height: 24px;
-                    stroke: currentColor;
-                    stroke-width: 2;
-                    stroke-linecap: round;
-                    stroke-linejoin: round;
-                    fill: none;
-                }
-                
-                @media (max-width: 768px) {
-                    .mobile-menu-btn {
-                        display: block;
-                    }
-                    
-                    .nav-links {
-                        position: fixed;
-                        top: 80px;
-                        left: 0;
-                        width: 100%;
-                        background: rgba(17, 24, 39, 0.95);
-                        flex-direction: column;
-                        padding: 2rem;
-                        gap: 1.5rem;
-                        transform: translateY(-150%);
-                        transition: transform 0.3s ease;
-                        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-                    }
-                    
-                    .nav-links.active {
-                        transform: translateY(0);
-                    }
-                }
-            </style>
-            
-            <nav>
-                <a href="${homeHref}" class="logo">Favour Akande</a>
-                
-                <button class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links">
-                    <svg viewBox="0 0 24 24">
-                        <line x1="3" y1="6" x2="21" y2="6"></line>
-                        <line x1="3" y1="12" x2="21" y2="12"></line>
-                        <line x1="3" y1="18" x2="21" y2="18"></line>
-                    </svg>
-                </button>
-                
-                <ul class="nav-links" id="nav-links">
-                    <li><a class="nav__link" href="${homeHref}#about">01. About</a></li>
-                    <li><a class="nav__link" href="${homeHref}#projects">02. Projects</a></li>
-                    <li><a class="nav__link" href="${homeHref}#contact">03. Contact</a></li>
-                </ul>
-            </nav>
+        nav.scrolled,
+        nav.open {
+          background: rgba(9, 9, 13, 0.78);
+          backdrop-filter: saturate(140%) blur(14px);
+          -webkit-backdrop-filter: saturate(140%) blur(14px);
+          border-bottom-color: rgba(255, 255, 255, 0.08);
+        }
 
-        `
+        .inner {
+          width: 100%;
+          max-width: 1160px;
+          margin: 0 auto;
+          padding: 0 1.25rem;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        }
 
-    // Initialize mobile menu functionality
-    this.initMobileMenu()
-    this.initActiveLink()
+        @media (min-width: 640px) {
+          .inner { padding: 0 2rem; }
+        }
+
+        a { color: inherit; text-decoration: none; }
+
+        .logo {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.65rem;
+          color: #ececf1;
+          font-family: "Bricolage Grotesque", "Inter", sans-serif;
+          font-weight: 700;
+          font-size: 1.1rem;
+          letter-spacing: -0.01em;
+        }
+
+        .mark {
+          display: grid;
+          place-items: center;
+          width: 34px;
+          height: 34px;
+          border-radius: 10px;
+          background: linear-gradient(135deg, #8b5cf6, #ec4899);
+          color: #fff;
+          font-size: 0.85rem;
+          font-weight: 800;
+        }
+
+        ul {
+          display: flex;
+          align-items: center;
+          gap: 0.25rem;
+          list-style: none;
+          margin: 0;
+          padding: 0;
+        }
+
+        .link {
+          display: inline-flex;
+          align-items: baseline;
+          gap: 0.4rem;
+          padding: 0.5rem 0.9rem;
+          border-radius: 999px;
+          color: #9a9aaa;
+          font-size: 0.92rem;
+          font-weight: 500;
+          transition: color 200ms ease, background-color 200ms ease;
+        }
+
+        .link span {
+          font-family: "JetBrains Mono", monospace;
+          font-size: 0.72rem;
+          color: #a78bfa;
+        }
+
+        .link:hover,
+        .link[aria-current="true"] {
+          color: #ececf1;
+          background: rgba(255, 255, 255, 0.06);
+        }
+
+        .cta {
+          margin-left: 0.5rem;
+          padding: 0.5rem 1rem;
+          border-radius: 999px;
+          background: #ececf1;
+          color: #0b0b10;
+          font-size: 0.9rem;
+          font-weight: 600;
+          transition: background-color 200ms ease;
+        }
+
+        .cta:hover { background: #fff; }
+
+        a:focus-visible,
+        button:focus-visible {
+          outline: 2px solid #a78bfa;
+          outline-offset: 3px;
+        }
+
+        .menu-btn {
+          display: none;
+          background: none;
+          border: 0;
+          padding: 0.5rem;
+          color: #ececf1;
+          cursor: pointer;
+          border-radius: 8px;
+        }
+
+        svg {
+          display: block;
+          width: 24px;
+          height: 24px;
+          stroke: currentColor;
+          stroke-width: 2;
+          stroke-linecap: round;
+          fill: none;
+        }
+
+        svg line { transition: transform 250ms ease, opacity 200ms ease; transform-origin: center; }
+        nav.open .l1 { transform: translateY(6px) rotate(45deg); }
+        nav.open .l2 { opacity: 0; }
+        nav.open .l3 { transform: translateY(-6px) rotate(-45deg); }
+
+        @media (max-width: 768px) {
+          .menu-btn { display: block; }
+
+          ul {
+            position: absolute;
+            top: var(--nav-h);
+            left: 0;
+            right: 0;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 0.25rem;
+            padding: 1rem 1.25rem 1.5rem;
+            background: rgba(9, 9, 13, 0.96);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-8px);
+            transition: opacity 200ms ease, transform 200ms ease, visibility 0s 200ms;
+          }
+
+          nav.open ul {
+            opacity: 1;
+            visibility: visible;
+            transform: none;
+            transition: opacity 200ms ease, transform 200ms ease;
+          }
+
+          .link { padding: 0.85rem 1rem; font-size: 1rem; }
+          .cta { margin: 0.5rem 0 0; text-align: center; padding: 0.85rem 1rem; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          * { transition: none !important; }
+        }
+      </style>
+
+      <nav>
+        <div class="inner">
+          <a href="${home || "#top"}" class="logo" aria-label="Favour Akande, home">
+            <span class="mark" aria-hidden="true">FA</span>
+            <span>Favour Akande</span>
+          </a>
+
+          <button class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <line class="l1" x1="4" y1="6" x2="20" y2="6"></line>
+              <line class="l2" x1="4" y1="12" x2="20" y2="12"></line>
+              <line class="l3" x1="4" y1="18" x2="20" y2="18"></line>
+            </svg>
+          </button>
+
+          <ul id="nav-links">
+            ${links
+              .map(
+                (l) =>
+                  `<li><a class="link" data-section="${l.id}" href="${home}#${l.id}"><span>${l.n}</span>${l.label}</a></li>`
+              )
+              .join("")}
+            <li><a class="cta" href="mailto:favourakande1@gmail.com?subject=Portfolio%20Inquiry">Email me</a></li>
+          </ul>
+        </div>
+      </nav>
+    `
+
+    this.nav = this.shadowRoot.querySelector("nav")
+    this.initMenu()
+    this.initScrollState()
+    if (!home) this.initActiveLink()
   }
 
-  initMobileMenu() {
-    const menuBtn = this.shadowRoot.querySelector(".mobile-menu-btn")
-    const navLinks = this.shadowRoot.querySelector(".nav-links")
+  initMenu() {
+    const btn = this.shadowRoot.querySelector(".menu-btn")
+    const setOpen = (open) => {
+      this.nav.classList.toggle("open", open)
+      btn.setAttribute("aria-expanded", String(open))
+      btn.setAttribute("aria-label", open ? "Close menu" : "Open menu")
+    }
 
-    menuBtn.addEventListener("click", () => {
-      const isOpen = navLinks.classList.toggle("active")
-      menuBtn.setAttribute("aria-expanded", isOpen)
+    btn.addEventListener("click", () => setOpen(!this.nav.classList.contains("open")))
+    this.shadowRoot.querySelectorAll("ul a").forEach((a) => a.addEventListener("click", () => setOpen(false)))
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") setOpen(false)
     })
+  }
 
-    // Close menu when clicking on a link (for mobile)
-    this.shadowRoot.querySelectorAll(".nav-links a").forEach((link) => {
-      link.addEventListener("click", () => {
-        navLinks.classList.remove("active")
-        menuBtn.setAttribute("aria-expanded", false)
-      })
-    })
+  initScrollState() {
+    const update = () => this.nav.classList.toggle("scrolled", window.scrollY > 8)
+    window.addEventListener("scroll", update, { passive: true })
+    update()
   }
 
   initActiveLink() {
-    const sections = [...document.querySelectorAll("section[id]")]
-    const links = [...this.shadowRoot.querySelectorAll(".nav__link")]
+    const links = [...this.shadowRoot.querySelectorAll(".link")]
+    const sections = links
+      .map((a) => document.getElementById(a.dataset.section))
+      .filter(Boolean)
 
-    const setActive = () => {
-      const y = window.scrollY + 120
-      let activeId = null
-      for (const s of sections) {
-        const top = s.offsetTop
-        const bottom = top + s.offsetHeight
-        if (y >= top && y < bottom) {
-          activeId = s.id
-          break
-        }
-      }
-      links.forEach((a) => {
-        const href = a.getAttribute("href") || ""
-        const id = href.startsWith("#") ? href.slice(1) : null
-        a.removeAttribute("aria-current")
-        if (id && id === activeId) a.setAttribute("aria-current", "page")
-      })
-    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return
+          links.forEach((a) => {
+            if (a.dataset.section === entry.target.id) a.setAttribute("aria-current", "true")
+            else a.removeAttribute("aria-current")
+          })
+        })
+      },
+      // A section counts as active when it crosses the middle band of the viewport
+      { rootMargin: "-45% 0px -50% 0px" }
+    )
 
-    window.addEventListener("scroll", setActive)
-    window.addEventListener("load", setActive)
-    setActive()
+    sections.forEach((s) => io.observe(s))
   }
 }
 
