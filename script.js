@@ -1,140 +1,138 @@
 document.addEventListener("DOMContentLoaded", () => {
-  // Smooth scrolling for anchor links
-  document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
-    anchor.addEventListener("click", function (e) {
-      e.preventDefault()
+  initProjectFilter()
+  initContactForm()
+})
 
-      const targetId = this.getAttribute("href")
-      const targetElement = document.querySelector(targetId)
+// ---------------------------------------------------------------------------
+// Project filter: toggles cards by data-category and hides empty groups
+// ---------------------------------------------------------------------------
+function initProjectFilter() {
+  const buttons = document.querySelectorAll(".filter-btn")
+  if (!buttons.length) return
 
-      if (targetElement) {
-        window.scrollTo({
-          top: targetElement.offsetTop - 80,
-          behavior: "smooth",
-        })
-      }
+  const cards = document.querySelectorAll(".project-card[data-category]")
+  const groups = document.querySelectorAll(".project-group")
+
+  buttons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const filter = btn.dataset.filter
+
+      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)))
+
+      cards.forEach((card) => {
+        const categories = card.dataset.category.split(" ")
+        card.hidden = filter !== "all" && !categories.includes(filter)
+      })
+
+      groups.forEach((group) => {
+        const visible = group.querySelector(".project-card:not([hidden])")
+        group.hidden = !visible
+      })
     })
   })
+}
 
-  // Form submission handler — validate, gather form values, and submit to Netlify
-  const contactForm = document.querySelector('#contact-form')
-  const submitBtn = document.querySelector('#submit-btn')
-  const formStatus = document.querySelector('#form-status')
-  
-  function getContactFormValues(form) {
-    const data = new FormData(form)
-    // Convert FormData entries to a plain object
-    return Object.fromEntries(data.entries())
+// ---------------------------------------------------------------------------
+// Contact form: validate, then submit to Netlify Forms
+// ---------------------------------------------------------------------------
+function initContactForm() {
+  const form = document.querySelector("#contact-form")
+  if (!form) return
+
+  const submitBtn = form.querySelector("#submit-btn")
+  const status = form.querySelector("#form-status")
+  const fields = {
+    name: form.querySelector("#name"),
+    email: form.querySelector("#email"),
+    reason: form.querySelector("#reason"),
+    message: form.querySelector("#message"),
   }
 
-  function validateEmail(email) {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    return emailRegex.test(email)
+  const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+  const checks = {
+    name: (v) => v.trim().length > 0,
+    email: (v) => emailRe.test(v.trim()),
+    reason: (v) => v !== "",
+    message: (v) => v.trim().length >= 10,
   }
 
-  function showFormStatus(message, type) {
-    formStatus.textContent = message
-    formStatus.className = `block text-sm mt-2 ${type === 'success' ? 'text-green-400' : 'text-red-400'}`
-    
-    // Auto-hide success message after 5 seconds
-    if (type === 'success') {
+  function setFieldError(key, hasError) {
+    const input = fields[key]
+    const error = document.getElementById(input.getAttribute("aria-describedby"))
+    input.setAttribute("aria-invalid", String(hasError))
+    if (error) error.hidden = !hasError
+  }
+
+  function showStatus(message, type) {
+    status.textContent = message
+    status.style.color =
+      type === "success" ? "var(--success)" : type === "error" ? "var(--danger)" : ""
+    if (type === "success") {
       setTimeout(() => {
-        formStatus.className = 'hidden'
-      }, 5000)
+        status.textContent = ""
+      }, 6000)
     }
   }
 
-  if (contactForm) {
-    contactForm.addEventListener('submit', async (e) => {
-      e.preventDefault()
-      
-      // Validate form using native HTML5 validation
-      if (!contactForm.checkValidity()) {
-        showFormStatus('Please fill in all required fields correctly.', 'error')
-        contactForm.reportValidity()
-        return
-      }
+  // Clear a field's error as soon as the user edits it
+  Object.entries(fields).forEach(([key, input]) => {
+    input.addEventListener("input", () => setFieldError(key, false))
+  })
 
-      const values = getContactFormValues(contactForm)
-      
-      // Additional email validation
-      if (!validateEmail(values.email)) {
-        document.querySelector('#email-error').classList.remove('hidden')
-        showFormStatus('Please enter a valid email address.', 'error')
-        return
-      }
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault()
 
-      // Validate message length
-      if (values.message.trim().length < 10) {
-        document.querySelector('#message-error').classList.remove('hidden')
-        showFormStatus('Message must be at least 10 characters.', 'error')
-        return
-      }
+    let firstInvalid = null
+    for (const [key, input] of Object.entries(fields)) {
+      const ok = checks[key](input.value)
+      setFieldError(key, !ok)
+      if (!ok && !firstInvalid) firstInvalid = input
+    }
+    if (firstInvalid) {
+      showStatus("Please fix the highlighted fields.", "error")
+      firstInvalid.focus()
+      return
+    }
 
-      // Disable submit button and show loading state
-      submitBtn.disabled = true
-      submitBtn.setAttribute('aria-busy', 'true')
-      submitBtn.textContent = 'Sending...'
-      showFormStatus('', 'info')
+    const values = Object.fromEntries(new FormData(form).entries())
 
-      try {
-        // Submit form data to Netlify
-        const response = await fetch('/', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({
-            'form-name': contactForm.getAttribute('name'),
-            ...values
-          }).toString()
-        })
+    submitBtn.disabled = true
+    submitBtn.setAttribute("aria-busy", "true")
+    submitBtn.textContent = "Sending…"
+    showStatus("", "info")
 
-        if (response.ok) {
-          console.log('Form submitted successfully:', values)
-          showFormStatus('✓ Thanks! Your message has been sent. I\'ll get back to you soon!', 'success')
-          contactForm.reset()
-          
-          // Dispatch custom event for any listeners
-          window.dispatchEvent(new CustomEvent('formSubmitted', { detail: values }))
-        } else if (response.status >= 400 && response.status < 500) {
-          throw new Error('Invalid form submission. Please check your input.')
-        } else if (response.status >= 500) {
-          throw new Error('Server error. Please try again later.')
-        } else {
-          throw new Error('Form submission failed')
-        }
-      } catch (err) {
-        console.error('Form submission error:', err)
-        
-        // Provide specific error messages
-        let errorMsg = '✗ Error sending message. '
-        if (err.message.includes('Invalid form')) {
-          errorMsg += 'Please check your input and try again.'
-        } else if (err.message.includes('Server error')) {
-          errorMsg += 'The server is temporarily unavailable. Please try again later.'
-        } else if (err instanceof TypeError) {
-          errorMsg += 'Network error. Please check your connection and try again.'
-        } else {
-          errorMsg += 'Please try again or email me directly at favourakande1@gmail.com'
-        }
-        showFormStatus(errorMsg, 'error')
-      } finally {
-        // Re-enable submit button
-        submitBtn.disabled = false
-        submitBtn.setAttribute('aria-busy', 'false')
-        submitBtn.textContent = 'Send Message'
-      }
-    })
-
-    // Clear error messages when user starts typing
-    const formInputs = contactForm.querySelectorAll('input, textarea, select')
-    formInputs.forEach(input => {
-      input.addEventListener('input', () => {
-        const errorId = input.getAttribute('aria-describedby')
-        if (errorId) {
-          const errorEl = document.querySelector(`#${errorId}`)
-          if (errorEl) errorEl.classList.add('hidden')
-        }
+    try {
+      const response = await fetch("/", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          "form-name": form.getAttribute("name"),
+          ...values,
+        }).toString(),
       })
-    })
-  }
-})
+
+      if (!response.ok) {
+        throw new Error(response.status >= 500 ? "server" : "client")
+      }
+
+      showStatus("✓ Thanks! Your message has been sent. I'll get back to you soon.", "success")
+      form.reset()
+      window.dispatchEvent(new CustomEvent("formSubmitted", { detail: values }))
+    } catch (err) {
+      let msg = "✗ Couldn't send your message. "
+      if (err instanceof TypeError) {
+        msg += "Check your connection and try again."
+      } else if (err.message === "server") {
+        msg += "The server is temporarily unavailable. Please try again later."
+      } else {
+        msg += "Please try again, or email me directly at favourakande1@gmail.com."
+      }
+      showStatus(msg, "error")
+    } finally {
+      submitBtn.disabled = false
+      submitBtn.setAttribute("aria-busy", "false")
+      submitBtn.textContent = "Send message"
+    }
+  })
+}

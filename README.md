@@ -1,7 +1,7 @@
 # Favour Akande Portfolio 🚀
 
 ## Description
-A high-performance, visually immersive portfolio website built to showcase mobile application development expertise. This project features a custom 3D background, smooth scroll transitions, and a modular architecture using native Web Components for clean and maintainable code.
+A fast, dependency-light portfolio showcasing full-stack and mobile development work. It features a featured-projects layout with filtering, scroll-reveal transitions, case-study pages, and a modular architecture using native Web Components.
 
 ## Usage
 The portfolio is designed for an intuitive user experience:
@@ -9,31 +9,29 @@ The portfolio is designed for an intuitive user experience:
 **Navigation**
 Use the sticky navigation bar to jump between sections. The navbar tracks your scroll position and highlights the active section automatically.
 
-**Interactivity**
-Hover over any project card to trigger a custom-coded 3D tilt effect. The background also responds to mouse movements and touch inputs via a WebGL-powered network animation.
+**Projects**
+Filter projects by Web or Mobile. Featured live products are shown first, and every card links to the live site or a case-study page.
 
 **Contact Form**
 The contact section includes a fully validated form. Once submitted, it triggers a custom notification system and sends data via Netlify's form handling service.
 
 ## Features
-- **Immersive Background**: Utilizes Vanta.net for dynamic, interactive network visualizations that enhance the modern aesthetic.
+- **Lightweight Backdrop**: A pure-CSS grid-and-glow background (no WebGL), so pages load fast on mobile.
 - **Scroll-Triggered Reveals**: A refined Intersection Observer implementation that handles element transitions as they enter the viewport.
 - **Modular Architecture**: The Header and Footer are built using native Web Components, allowing for encapsulated styling and logic.
-- **3D Tilt Cards**: Custom JavaScript logic that creates a perspective-shifting effect on project cards without external libraries.
+- **Project Filter**: Accessible toggle buttons (`aria-pressed`) that filter project cards by category.
 - **Form Management**: Robust client-side validation and asynchronous submission handling for a seamless contact experience.
 
 ## Technologies Used
 | Technology | Purpose |
 | --- | --- |
-| [Tailwind CSS](https://tailwindcss.com/) | Utility-first styling and responsive design |
-| [Vanta.js](https://www.vantajs.com/) | WebGL animated background effects |
-| [Feather Icons](https://feathericons.com/) | Minimalist SVG iconography |
+| CSS (custom properties) | Design tokens, layout and responsive design |
+| [Tailwind CSS](https://tailwindcss.com/) | Utility classes on the case-study pages |
 | [JavaScript](https://developer.mozilla.org/en-US/docs/Web/JavaScript) | Core interactivity and DOM manipulation |
-| [TypeScript](https://www.typescriptlang.org/) | Type-safe notification event handling |
 
 ## Author Info
 **Favour Akande**
-Software Engineer & Mobile App Developer
+Full-Stack & Mobile Developer
 
 - **Twitter**: [favourdslayer](https://x.com/favourdslayer)
 - **LinkedIn**: [favourakande](https://www.linkedin.com/in/favourakande/)
